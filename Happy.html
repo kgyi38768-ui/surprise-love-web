@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Animation</title>
+
+<style>
+canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+body {
+  overflow: hidden;
+  margin: 0;
+  background: linear-gradient(135deg, #0a0e27 0%, #1a0f3a 50%, #0d1a2e 100%);
+  animation: bgShift 15s ease-in-out infinite;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: 
+    radial-gradient(circle at 20% 50%, rgba(255, 20, 147, 0.1), transparent),
+    radial-gradient(circle at 80% 80%, rgba(65, 105, 225, 0.1), transparent),
+    radial-gradient(circle at 40% 20%, rgba(50, 205, 50, 0.1), transparent);
+  animation: glowShift 10s ease-in-out infinite;
+}
+
+@keyframes bgShift {
+  0%,100% { background: linear-gradient(135deg,#0a0e27,#1a0f3a,#0d1a2e); }
+  50% { background: linear-gradient(135deg,#1a0f3a,#0d2a4a,#1a1a3a); }
+}
+
+@keyframes glowShift {
+  0%,100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+</style>
+</head>
+
+<body>
+<canvas id="c"></canvas>
+
+<script>
+var c = document.getElementById("c");
+var w = c.width = window.innerWidth,
+    h = c.height = window.innerHeight,
+    ctx = c.getContext('2d'),
+    hw = w/2, hh = h/2;
+
+var opts = {
+  strings: ['HAPPY','BIRTHDAY!','MY LOVE'],
+  charSize: 30,
+  charSpacing: 35,
+  lineHeight: 40,
+};
+
+var letters = [];
+
+ctx.font = opts.charSize + 'px Verdana';
+
+function Letter(char,x,y){
+  this.char = char;
+  this.x = x;
+  this.y = y;
+}
+
+Letter.prototype.draw = function(){
+  ctx.fillStyle = "white";
+  ctx.fillText(this.char,this.x,this.y);
+};
+
+for(let i=0;i<opts.strings.length;i++){
+  for(let j=0;j<opts.strings[i].length;j++){
+    letters.push(new Letter(
+      opts.strings[i][j],
+      hw + j*opts.charSpacing - 100,
+      hh + i*opts.lineHeight
+    ));
+  }
+}
+
+function anim(){
+  requestAnimationFrame(anim);
+
+  ctx.fillStyle = "rgba(0,0,0,0.2)";
+  ctx.fillRect(0,0,w,h);
+
+  letters.forEach(l=>l.draw());
+}
+
+anim();
+
+window.addEventListener('resize',()=>{
+  w = c.width = window.innerWidth;
+  h = c.height = window.innerHeight;
+  hw = w/2;
+  hh = h/2;
+});
+</script>
+
+</body>
+</html>
