@@ -1,116 +1,564 @@
 <!DOCTYPE html>
-<html lang="my">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Business Contacts App</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body onclick="closeDropdowns()">
+    <title>Morphing Particle Sphere</title>
+    
+    <link rel="icon" type="image/png" href="https://codetap.org/assets/img/favicon.png">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Padauk:wght@400;700&display=swap" rel="stylesheet">
 
-    <div id="listPage" class="page active">
-        <div class="header">
-            <div class="header-top">
-                <h1 style="margin:0; font-size: 24px;">မှတ်တမ်းများ</h1>
-                <div class="filters">
-                    <div style="position:relative"><button class="filter-btn" onclick="toggleDropdown(event, 'yearMenu')">နှစ် ▾</button><div id="yearMenu" class="dropdown-content"></div></div>
-                    <div style="position:relative"><button class="filter-btn" onclick="toggleDropdown(event, 'monthMenu')">လ ▾</button><div id="monthMenu" class="dropdown-content"></div></div>
-                    <div style="position:relative"><button class="filter-btn" onclick="toggleDropdown(event, 'todayMenu')">ယနေ့ ▾</button>
-                        <div id="todayMenu" class="dropdown-content">
-                            <div onclick="applyFilter('all', null)" class="reset-option">အားလုံး</div>
-                            <div onclick="applyFilter('today', 'today')">ယနေ့</div>
-                            <div onclick="applyFilter('today', 'yesterday')">မနေ့က</div>
-                            <div onclick="applyFilter('week', null)">ဒီအပတ်</div>
-                            <div onclick="applyFilter('month_current', null)">ဒီလ</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.7.1/gsap.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Inter', 'Padauk', sans-serif;
+            color: white;
+        }
+
+        #container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .input-container {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            width: 90%;
             
-            <input type="text" id="searchBox" placeholder="အမည်ဖြင့် ရှာရန်..." oninput="renderContacts()">
-            
-            <div class="status-filter-bar">
-                <div id="tab-all" class="s-filter active" onclick="setStatusTab('all')">အားလုံး</div>
-                <div id="tab-paid" class="s-filter" onclick="setStatusTab('paid')">ရှင်းပြီး</div>
-                <div id="tab-due" class="s-filter" onclick="setStatusTab('due')">ကျန်</div>
-            </div>
+            max-width: 450px;
+            padding: 0 1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
 
-            <div id="totalCountDisplay" class="total-count-label">စုစုပေါင်း: 0 ယောက်</div>
-            <div id="filterStatus" style="font-size: 12px; color: var(--primary); margin-top: 10px; display: none;"></div>
-        </div>
-        
-        <div id="contactList"></div>
-        <div class="side-index" id="sideIndex"></div>
-        <button class="fab" onclick="prepareAddPage()">+</button>
-    </div>
+        /* 🏷️ Preset Chips Container */
+        .chips-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+        }
 
-    <div id="addPage" class="page">
-        <div class="back-row"><button class="back-btn" onclick="goBack()">←</button><h2 id="formTitle">အသစ်ထည့်ရန်</h2></div>
-        <div class="form-container">
-            <div class="field-group"><label>အမည်</label><input type="text" id="nameInput" class="input-field"></div>
-            <div style="display: flex; gap: 10px;">
-                <div class="field-group" style="flex:1;"><label>ဖုန်း</label><input type="tel" id="phoneInput" class="input-field"></div>
-                <div class="field-group" style="flex:1;"><label>ရွာ</label><input type="text" id="villageInput" class="input-field"></div>
-            </div>
-            
-            <div class="field-group">
-                <label>အရေအတွက်</label>
-                <div class="qty-types">
-                    <button id="btn-pone" onclick="toggleQty('pone')">ပိုင်း</button>
-                    <button id="btn-tin" onclick="toggleQty('tin')">တင်း</button>
-                    <button id="btn-khwe" onclick="toggleQty('khwe')">ခွဲ</button>
-                    <button id="btn-pyi" onclick="toggleQty('pyi')">ပြည်</button>
-                </div>
-                <select id="pone" class="qty-dropdown" onchange="updateLabel('pone','ပိုင်း')"></select>
-                <select id="tin" class="qty-dropdown" onchange="updateLabel('tin','တင်း')"></select>
-                <select id="khwe" class="qty-dropdown" onchange="updateLabel('khwe','ခွဲ')"></select>
-                <select id="pyi" class="qty-dropdown" onchange="updateLabel('pyi','ပြည်')"></select>
-            </div>
+        .chip-btn {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            padding: 0.5rem 0.2rem;
+            color: #e2e8f0;
+            font-size: 0.75rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink:0;
+        }
 
-            <div class="field-group"><label>ရက်စွဲ</label><input type="date" id="dateInput" class="input-field"></div>
-            <div style="display: flex; gap: 10px;">
-                <div class="field-group" style="flex:1;"><label>ကျသင့်ငွေ</label><input type="number" id="totalInput" class="input-field"></div>
-                <div class="field-group" style="flex:1;"><label>ကျန်ငွေ</label><input type="number" id="dueInput" class="input-field"></div>
-            </div>
-            <div class="field-group">
-                <label>ဆီအမျိုးအစား</label>
-                <select id="oilInput">
-                    <option value="ပဲဆီ">ပဲဆီ</option>
-                    <option value="နှမ်းဆီ">နှမ်းဆီ</option>
-                    <option value="အခြား">အခြား</option>
-                </select>
-            </div>
-            <div class="field-group"><label>မှတ်ချက်</label><textarea id="noteInput" class="input-field"></textarea></div>
-            <button class="btn-action save-btn" onclick="saveContact()">သိမ်းဆည်းမည်</button>
-        </div>
-    </div>
+        .chip-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.1);
+        }
 
-    <div id="detailPage" class="page">
-        <div class="back-row"><button class="back-btn" onclick="goBack()">←</button><h2>အသေးစိတ်</h2></div>
-        <div class="detail-content">
-            <div style="border: 1px solid #eee; padding: 20px; border-radius: 15px; margin-bottom: 20px;">
-                <h3 id="dName" style="margin-top:0;"></h3>
-                <p>ဖုန်း - <span id="dPhone"></span> | ရွာ - <span id="dVillage"></span></p>
-                <p>အရေအတွက် - <span id="dQtyDisplay"></span></p>
-                <p>ရက်စွဲ - <span id="dDate"></span></p>
-                <p style="color:blue; font-weight:bold;">ကျသင့်ငွေ - <span id="dTotal"></span> Ks</p>
-                <p style="color:red; font-weight:bold;">ကျန်ငွေ - <span id="dDue"></span> Ks</p>
-                <p>ဆီ - <span id="dOil"></span></p>
-                <p style="white-space: pre-wrap; background: #f9f9f9; padding: 10px; border-radius: 5px;">မှတ်ချက် - <span id="dNote"></span></p>
-            </div>
-            <button class="btn-action edit-btn" onclick="editContact()">ပြင်ဆင်ရန်</button>
-            <button class="btn-action clear-btn" id="clearBtnUI" onclick="clearDue()">ရှင်းပြီးပါပြီ</button>
-            <button class="btn-action del-btn" onclick="deleteContact()">ဖျက်ရန်</button>
-        </div>
-    </div>
+        .input-wrapper {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 0.2rem;
+            display: flex;
+            gap: 0.5rem;
+            width: 100%;
+            box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
 
-    <script src="script.js"></script>
-    <script>
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js')
-    .then(() => console.log("SW registered"))
-    .catch(err => console.log("SW error", err));
+        .input-wrapper:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 30px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 1rem 1.25rem;
+            color: white;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        input:focus {
+            outline: none;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        button.create-btn {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            border: none;
+            padding: 0.4rem 0.9rem;
+            color: white;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button.create-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px -2px rgba(79, 70, 229, 0.5);
+        }
+
+        .button-content {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        @media (max-width: 640px) {
+            .button-content span {
+                display: none;
+            }
+            .chip-btn {
+                padding: 0.4rem 0.9rem;
+                font-size: 0.85rem;
+            }
+        }
+        /* 🌸 သုံးရောင်စပ် Gradient စာသား ဒီဇိုင်း */
+.greeting-text {
+    position: fixed;
+    top: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-align: center;
+    width: 90%;
+    max-width: 600px;
+    background: linear-gradient(135deg, #00f2fe 0%, #f355da 50%, #ffbb00 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0px 2px 10px rgba(243, 85, 218, 0.4));
+    transition: opacity 0.8s ease, transform 0.8s ease;
 }
-</script>
+.greeting-text {
+  transition: opacity 1s ease, transform 1s ease; /* ပျောက်သွားချိန် အိအိလေးဖြစ်စေရန် */
+}
+
+
+/* ပျောက်သွားချိန်သုံးမည့် Fade Out Class */
+.greeting-text.fade-out {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+    pointer-events: none;
+}
+     
+    </style>
+</head>
+<body>
+<!-- 🌸 Particle အပေါ်က စာသား -->
+<div id="greetingText" class="greeting-text">
+    ဒီလက်ဆောင်လေးကို လက်ခံပေးလို့ ကျေးဇူးပါနော် ❤️
+</div>
+    <div id="container"></div>
+    
+    <div class="input-container">
+        <div class="input-wrapper">
+            <input type="text" id="morphText" placeholder="Type something..." maxlength="40">
+            <button id="typeBtn" class="create-btn">
+                <span class="button-content">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Create</span>
+                </span>
+            </button>
+        </div>
+        <!-- 🏷️ Preset Chips Container -->
+        <div class="chips-container">
+            <button class="chip-btn" data-type="text" data-val="ပျော်ရွှင်ပါစေ ကောင်မလေးရေ 🥰❤️">🎉 Happy 💖</button>
+            <button class="chip-btn" data-type="heart" data-val="Heart Shape">❤️ Heart Shape</button>
+            <button class="chip-btn" data-type="text" data-val="Click Next For Special One">💖 Special One</button>
+
+            <a class="chip-btn"  href="girl.html">Next</a>
+        </div>
+
+        
+    </div>
+
+    <script>
+        let scene, camera, renderer, particles;
+        const count = 12000;
+        let currentState = 'sphere';
+        let morphTimeout;
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000);
+            document.getElementById('container').appendChild(renderer.domElement);
+
+            camera.position.z = 25;
+
+            createParticles();
+            setupEventListeners();
+            animate();
+        }
+
+        function createParticles() {
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+
+            function sphericalDistribution(i) {
+                const phi = Math.acos(-1 + (2 * i) / count);
+                const theta = Math.sqrt(count * Math.PI) * phi;
+                
+                return {
+                    x: 8 * Math.cos(theta) * Math.sin(phi),
+                    y: 8 * Math.sin(theta) * Math.sin(phi),
+                    z: 8 * Math.cos(phi)
+                };
+            }
+
+            for (let i = 0; i < count; i++) {
+                const point = sphericalDistribution(i);
+                
+                positions[i * 3] = point.x + (Math.random() - 0.5) * 0.5;
+                positions[i * 3 + 1] = point.y + (Math.random() - 0.5) * 0.5;
+                positions[i * 3 + 2] = point.z + (Math.random() - 0.5) * 0.5;
+
+                const color = new THREE.Color();
+                const depth = Math.sqrt(point.x * point.x + point.y * point.y + point.z * point.z) / 8;
+                color.setHSL(0.5 + depth * 0.2, 0.7, 0.4 + depth * 0.3);
+
+                colors[i * 3] = color.r;
+                colors[i * 3 + 1] = color.g;
+                colors[i * 3 + 2] = color.b;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.08,
+                vertexColors: true,
+                blending: THREE.AdditiveBlending,
+                transparent: true,
+                opacity: 0.8,
+                sizeAttenuation: true
+            });
+
+            if (particles) scene.remove(particles);
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+        }
+function hideGreetingText() {
+    const greeting = document.getElementById('greetingText');
+    if (greeting) {
+        greeting.classList.add('fade-out');
+    }
+}
+      function setupEventListeners() {
+            const typeBtn = document.getElementById('typeBtn');
+            const input = document.getElementById('morphText');
+ 
+
+            typeBtn.addEventListener('click', () => {
+                const text = input.value.trim();
+                if (text) morphToText(text);
+            });
+
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    const text = input.value.trim();
+                    if (text) morphToText(text);
+                }
+            });
+
+            // 🏷️ Chip Buttons Click Event
+            document.querySelectorAll('.chip-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const type = btn.getAttribute('data-type');
+                    const val = btn.getAttribute('data-val');
+                    
+                    if (type === 'heart') {
+                        morphToHeart();
+                    } else {
+                        input.value = val.replace('\\n', ' ');
+                        morphToText(val);
+                    }
+                });
+            });
+        }
+
+        // 📝 Improved Canvas Text Processing (Multilines & Scale Fit & Color Gradient)
+        function createTextPoints(text) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Handle new lines (\n) or split long text into 2 lines automatically
+            let lines = text.split('\n');
+            if (lines.length === 1 && text.length > 12) {
+                const words = text.split(' ');
+                if (words.length > 1) {
+                    const mid = Math.ceil(words.length / 2);
+                    lines = [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+                }
+            }
+
+            const canvasWidth = 1200;
+            const canvasHeight = 600;
+            canvas.width = canvasWidth;
+            canvas.height = canvasHeight;
+
+            // Calculate Font Size Dynamically
+            let fontSize = 110;
+            if (lines.some(l => l.length > 15)) fontSize = 75;
+            if (lines.some(l => l.length > 25)) fontSize = 55;
+
+            ctx.font = `bold ${fontSize}px "Padauk", "Inter", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const lineHeight = fontSize * 1.3;
+            const startY = (canvasHeight / 2) - ((lines.length - 1) * lineHeight / 2);
+
+            lines.forEach((line, index) => {
+                ctx.fillStyle = 'white';
+                ctx.fillText(line, canvasWidth / 2, startY + (index * lineHeight));
+            });
+
+            const imageData = ctx.getImageData(0, 0, canvasWidth, canvasHeight);
+            const pixels = imageData.data;
+            const points = [];
+
+            // Sampling density
+            const step = Math.max(2, Math.floor(fontSize / 35));
+
+            for (let y = 0; y < canvasHeight; y += step) {
+                for (let x = 0; x < canvasWidth; x += step) {
+                    const index = (y * canvasWidth + x) * 4;
+                    if (pixels[index + 3] > 128) {
+                        points.push({
+                            x: (x - canvasWidth / 2) / 32,
+                            y: -(y - canvasHeight / 2) / 32,
+                            // Color ratio based on X coordinate for Cyan to Magenta gradient
+                            ratio: x / canvasWidth 
+                        });
+                    }
+                }
+            }
+            return points;
+        }
+
+        // ❤️ Create 3D Heart Points
+        function createHeartPoints() {
+            const points = [];
+            for (let i = 0; i < count; i++) {
+                const t = Math.random() * Math.PI * 2;
+                
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+                const z = (Math.random() - 0.5) * 6;
+                
+                const scale = 0.55 * Math.sqrt(Math.random()); 
+                points.push({
+                    x: x * scale,
+                    y: y * scale,
+                    z: z,
+                    ratio: (x + 16) / 32 // Color gradient
+                });
+            }
+            return points;
+        }
+
+        function updateParticleColors(targetRatios) {
+            const colors = particles.geometry.attributes.color.array;
+            
+            for (let i = 0; i < count; i++) {
+                const ratio = targetRatios[i] !== undefined ? targetRatios[i] : Math.random();
+                
+                // 🎨 Cyan (#00f2fe) to Magenta (#4facfe / #f355da) Gradient
+                const color1 = new THREE.Color(0x9d00ff); 
+                const color2 = new THREE.Color(0xff0000);
+                const color3 = new THREE.Color(0xff007f) 
+                
+                const blendedColor = color1.clone().lerp(color2, ratio);
+
+                gsap.to(colors, {
+                    [i * 3]: blendedColor.r,
+                    [i * 3 + 1]: blendedColor.g,
+                    [i * 3 + 2]: blendedColor.b,
+                    duration: 1.5,
+                    onUpdate: () => { particles.geometry.attributes.color.needsUpdate = true; }
+                });
+            }
+        }
+
+        function resetSphereColors() {
+            const colors = particles.geometry.attributes.color.array;
+            for (let i = 0; i < count; i++) {
+                const depth = Math.random();
+                const color = new THREE.Color();
+                color.setHSL(0.5 + depth * 0.2, 0.7, 0.4 + depth * 0.3);
+
+                gsap.to(colors, {
+                    [i * 3]: color.r,
+                    [i * 3 + 1]: color.g,
+                    [i * 3 + 2]: color.b,
+                    duration: 2,
+                    onUpdate: () => { particles.geometry.attributes.color.needsUpdate = true; }
+                });
+            }
+        }
+
+        function morphToText(text) {
+            clearTimeout(morphTimeout);
+            currentState = 'text';
+            const textPoints = createTextPoints(text);
+            const ratios = [];
+
+            gsap.to(particles.rotation, { x: 0, y: 0, z: 0, duration: 0.5 });
+
+            for (let i = 0; i < count; i++) {
+                let targetX, targetY, targetZ;
+                if (i < textPoints.length) {
+                    targetX = textPoints[i].x;
+                    targetY = textPoints[i].y;
+                    targetZ = 0;
+                    ratios.push(textPoints[i].ratio);
+                } else {
+                    const angle = Math.random() * Math.PI * 2;
+                    const radius = Math.random() * 25 + 12;
+                    targetX = Math.cos(angle) * radius;
+                    targetY = Math.sin(angle) * radius;
+                    targetZ = (Math.random() - 0.5) * 10;
+                    ratios.push(Math.random());
+                }
+
+                gsap.to(particles.geometry.attributes.position.array, {
+                    [i * 3]: targetX,
+                    [i * 3 + 1]: targetY,
+                    [i * 3 + 2]: targetZ,
+                    duration: 2,
+                    ease: "power2.inOut",
+                    onUpdate: () => { particles.geometry.attributes.position.needsUpdate = true; }
+                });
+            }
+
+            updateParticleColors(ratios);
+            morphTimeout = setTimeout(morphToCircle, 6000);
+        }
+
+        function morphToHeart() {
+            clearTimeout(morphTimeout);
+            currentState = 'heart';
+            const heartPoints = createHeartPoints();
+            const ratios = [];
+
+            gsap.to(particles.rotation, { x: 0, y: 0, z: 0, duration: 0.5 });
+
+            for (let i = 0; i < count; i++) {
+                ratios.push(heartPoints[i].ratio);
+                gsap.to(particles.geometry.attributes.position.array, {
+                    [i * 3]: heartPoints[i].x,
+                    [i * 3 + 1]: heartPoints[i].y,
+                    [i * 3 + 2]: heartPoints[i].z,
+                    duration: 2,
+                    ease: "power2.inOut",
+                    onUpdate: () => { particles.geometry.attributes.position.needsUpdate = true; }
+                });
+            }
+
+            updateParticleColors(ratios);
+            morphTimeout = setTimeout(morphToCircle, 6000);
+        }
+
+        function morphToCircle() {
+            currentState = 'sphere';
+            const positions = particles.geometry.attributes.position.array;
+
+            for (let i = 0; i < count; i++) {
+                const phi = Math.acos(-1 + (2 * i) / count);
+                const theta = Math.sqrt(count * Math.PI) * phi;
+                
+                const targetX = 8 * Math.cos(theta) * Math.sin(phi);
+                const targetY = 8 * Math.sin(theta) * Math.sin(phi);
+                const targetZ = 8 * Math.cos(phi);
+
+                gsap.to(positions, {
+                    [i * 3]: targetX,
+                    [i * 3 + 1]: targetY,
+                    [i * 3 + 2]: targetZ,
+                    duration: 2,
+                    ease: "power2.inOut",
+                    onUpdate: () => { particles.geometry.attributes.position.needsUpdate = true; }
+                });
+            }
+
+            resetSphereColors();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (currentState === 'sphere' || currentState === 'heart') {
+                particles.rotation.y += 0.003;
+            }
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        init();
+        window.addEventListener('DOMContentLoaded', () => {
+    // 5 စက္ကန့် (5000 milliseconds) ပြည့်ရင် 'fade-out' class ကို ထည့်ပေးမည်
+    setTimeout(() => {
+      const greetingText = document.getElementById('greetingText');
+      if (greetingText) {
+        greetingText.classList.add('fade-out');
+      }
+    }, 5000);
+  });
+    </script>
 </body>
 </html>
